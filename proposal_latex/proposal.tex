@@ -1,0 +1,98 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\definecolor{Navy}{HTML}{0B132B}
+\hypersetup{colorlinks=true,linkcolor=Navy,citecolor=Navy,urlcolor=blue}
+
+\title{\textbf{Pre-Inference Abstention: Reception-Aware Selective Cloud Detection in Meteor LRPT Satellite Imagery}\\[6pt]
+\large Undergraduate Computer Science Thesis Proposal}
+\author{Group 6\\Department of Computer Science, Polytechnic University of the Philippines}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Low-cost weather satellite ground stations receiving Meteor M2-3 and M2-4 Low-Rate Picture Transmission (LRPT) broadcasts frequently encounter radio interference and weak-signal intervals, leaving horizontal missing or corrupted scanlines inside decoded imagery. Standard pixel-level cloud classifiers assume every pixel is a valid observation, which can cause unflagged dark dropouts to be misclassified as clear sky and wastes inference compute on corrupted rows. Existing selective classification methods filter predictions only \emph{after} full model inference and ignore low-level reception metadata. This thesis proposes \textbf{Pre-Inference Abstention}: a fast $O(N)$ pre-inference gate combining SatDump decoder telemetry flags with lightweight row-level anomaly checks to mark corrupted scanlines as \texttt{Unknown} and skip them \emph{before} running a lightweight cloud classifier (Random Forest / Logistic Regression). Rather than reporting a potentially biased single percentage, the system outputs observed cloud cover alongside deterministic missing-data bounds. Evaluation uses a strict pass/date-split multi-station dataset (Group 6's rooftop station plus four partner stations from the WNI W$\times$Bunka archive), combining controlled LRPT fault injection for exact Risk--Coverage and CPU-runtime benchmarking with qualitative bounded demonstrations on real damaged passes.
+\end{abstract}
+
+\section{Introduction}
+
+\subsection{Background and Motivation}
+Affordable Software-Defined Radio (SDR) hardware, single-board computers such as the Raspberry Pi, and open-source decoders such as SatDump allow universities and student teams to operate live weather satellite ground stations. Group 6 operates a Metro Manila rooftop station (public archive: \url{https://orbit.adrielmagalona.com/}) that captures Meteor M2-3 and M2-4 Low-Rate Picture Transmission (LRPT) passes at 137.9\,MHz. Because LRPT images are transmitted and decoded scanline by scanline, real-world radio interference, obstructions, or low satellite elevation frequently produce dropped packets and horizontal missing-data stripes.
+
+\subsection{Problem Statement}
+Standard pixel-level cloud classifiers assume every pixel in an input image represents a valid physical observation. When applied to noisy LRPT captures, this assumption creates two coupled problems:
+\begin{enumerate}
+  \item \textbf{Biased Cloud-Cover Estimates:} Missing scanlines often appear dark or zero-valued, visually resembling dark ocean or valid infrared surfaces. Unflagged dropouts can be misclassified as clear sky (or cloud), skewing cloud-cover measurements.
+  \item \textbf{Wasted Computation and Overconfident Errors:} Post-inference selective prediction methods still run the model on every corrupted pixel and can remain overconfident when dark dropouts mimic valid ocean pixels.
+\end{enumerate}
+
+\subsection{Research Questions}
+\begin{itemize}
+  \item \textbf{Main Question:} Can radio-decoder telemetry and lightweight row-level checks be used to skip corrupted satellite scanlines \emph{before} cloud classification runs, reducing prediction error at the same accepted coverage while saving CPU computation?
+  \item \textbf{Sub-Question 1:} Does pre-inference abstention outperform post-inference confidence filtering on corrupted LRPT passes under Risk--Coverage evaluation?
+  \item \textbf{Sub-Question 2:} How much CPU runtime and inference computation is saved by skipping corrupted scanlines prior to classification?
+\end{itemize}
+
+\section{Related Literature and Research Gaps}
+
+Recent advances in selective classification formalize how models abstain to control error at fixed coverage. \cite{franc2023optimal} unified cost-based, bounded-improvement, and bounded-coverage reject-option frameworks, proving that optimal abstention reduces to thresholding a proper uncertainty score. Complementing this theory, \cite{feng2023towards} demonstrated at ICLR 2023 that complex extra neural abstention heads are unnecessary and that simpler classifier-score selection achieves stronger performance with zero architectural overhead. In satellite Earth observation, \cite{aybar2022cloudsen12} introduced CloudSEN12 (49,400 Sentinel-2/Sentinel-1 patches) to improve cloud and cloud-shadow screening across diverse global biomes, while \cite{giuffrida2022phisat1} demonstrated resource-constrained on-board cloud detection (\emph{CloudScout}) aboard ESA's $\Phi$-Sat-1 CubeSat to filter cloudy scenes prior to downlink. However, none of these studies address \textbf{low-cost ground-station LRPT radio dropouts} or use \textbf{decoder telemetry to skip corrupted scanlines before inference}.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{2.7cm}p{2.2cm}p{2.6cm}p{2.4cm}p{3.5cm}}
+\toprule
+\textbf{Article} & \textbf{Pre-Inference Skip?} & \textbf{Method / Model} & \textbf{Data Used} & \textbf{Research Gap Addressed} \\
+\midrule
+Franc et al. (2023) \cite{franc2023optimal} & No (post-score threshold) & Bayes reject rule + proper uncertainty scores & Statistical / black-box benchmarks & No pre-inference skip; no decoder telemetry; assumes clean inputs. \\
+Feng et al. (2023) \cite{feng2023towards} & No (post-inference filter) & Softmax Response + entropy regularizer & Clean vision benchmarks & Runs full compute on bad inputs; no radio flags; fooled by dark gaps. \\
+Aybar et al. (2022) \cite{aybar2022cloudsen12} & No (full-scene mask) & Benchmark + 8 automated cloud algorithms & 49,400 clean Sentinel-2/1 patches & Assumes clean agency data; no LRPT dropouts or missing-data bounds. \\
+Giuffrida et al. (2022) \cite{giuffrida2022phisat1} & No (runs on all frames) & On-board CNN (CloudScout) on VPU & On-board CubeSat hyperspectral & Clean onboard capture; no ground-station RF dropout gating before ML. \\
+\bottomrule
+\end{tabular}
+\caption{Comparison of recent (2022--2023) motivating literature and the specific research gap addressed by Group 6.}
+\end{table}
+
+\section{Proposed Methodology}
+
+\subsection{Multi-Station Dataset and Anti-Leakage Protocol}
+Training and evaluation data are drawn from Group 6's Metro Manila station plus four partner ground stations in the WNI W$\times$Bunka archive. Only consistently decoded scientific image channels and SatDump reception metadata are used (never website screenshots containing map overlays). Human-reviewed annotations distinguish \emph{Observed Cloud}, \emph{Observed Clear}, \emph{Missing Observation}, and \emph{Ambiguous} pixels. Entire passes are split strictly by pass/date into Train, Validation, and Test sets to prevent spatial data leakage.
+
+\subsection{Pre-Inference Gate and Lightweight Classifier}
+Before invoking the cloud classifier, an $O(N)$ Pre-Inference Gate inspects each scanline $y$ using two low-cost cues:
+\begin{enumerate}
+  \item \textbf{Decoder Telemetry Flag ($d_y$):} Sync-loss or packet-error flags reported by SatDump.
+  \item \textbf{Row Anomaly Check ($a_y$):} Flat-lined (zero-variance fill) or abnormal horizontal glitch detection, designed to preserve valid dark ocean rows.
+\end{enumerate}
+If $(d_y = 1) \lor (a_y = 1)$, scanline $y$ is labeled \texttt{Unknown} and skipped with zero ML inference compute. Clean scanlines are passed to a CPU-friendly base classifier (\texttt{scikit-learn} Random Forest or Logistic Regression) using pixel intensities and $3\times 3$ local neighborhood statistics.
+
+\subsection{Honest Bounded Output}
+For a region with $N = C + S + U$ equal-area pixels ($C$ cloudy, $S$ clear, $U$ unknown), the prototype reports:
+\[
+  f_{\mathrm{observed}} = \frac{C}{C + S}, \qquad
+  f_{\min} = \frac{C}{N}, \qquad
+  f_{\max} = \frac{C + U}{N}.
+\]
+Here $[f_{\min}, f_{\max}]$ represents deterministic missing-data bounds rather than a statistical confidence interval.
+
+\subsection{Evaluation Strategy}
+We compare three pipelines using the same base classifier: (1) \textbf{Blind ML}, (2) \textbf{Confidence-Only Rejection}, and (3) \textbf{Pre-Inference Gate + Confidence (Ours)}.
+\begin{itemize}
+  \item \textbf{Controlled Fault Injection:} Realistic LRPT dropouts and burst noise (10\%, 20\%, 30\%) are injected into clean labeled test passes to obtain exact ground truth for Risk--Coverage curves, Area Under Risk--Coverage (AURC), CPU runtime, and percentage of compute skipped.
+  \item \textbf{Real Damaged Receptions:} Evaluated separately for qualitative inspection, runtime, and bounded cloud-cover reporting without claiming unmeasured accuracy behind unseen gaps.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

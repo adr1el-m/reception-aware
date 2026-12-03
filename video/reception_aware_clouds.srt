@@ -1,0 +1,49 @@
+1
+00:00:00,000 --> 00:00:17,000
+Here is a real weather satellite image from Meteor M2-4 over the Philippines.
+You can see bright clouds, dark ocean, and black horizontal stripes where our radio signal dropped. How do we detect clouds without guessing on broken data?
+
+2
+00:00:18,000 --> 00:00:35,500
+First, how does this image reach us? The satellite broadcasts radio signals.
+Our antenna and software-defined radio catch them, a Raspberry Pi records them, and our computer decodes them line by line. When the signal cuts out, horizontal rows—called scanlines—go missing.
+
+3
+00:00:36,000 --> 00:00:53,500
+Why is that a problem? Look closely at the image. Dark ocean is real data, and a black gap is missing data, yet both look dark.
+If a computer treats a missing stripe as clear sky, it underestimates cloud cover. Even worse, not every thin line is a gap—some are real features.
+
+4
+00:00:54,000 --> 00:01:11,500
+In a typical machine learning pipeline, the model looks at every single pixel and forces a guess: cloud or clear.
+Even with a confidence score, a broken scanline can look like dark ocean, fooling the model into being confident and wrong—while wasting computer time on garbage pixels.
+
+5
+00:01:12,000 --> 00:01:29,500
+Our computer science idea is simple: gate before you predict.
+Before the cloud model even runs, a fast check inspects each scanline. Think of it like a bouncer at a door—if the data is broken, it never enters the model.
+
+6
+00:01:30,000 --> 00:01:47,500
+How does the gate spot a broken scanline? It uses two cheap clues:
+decoder flags from SatDump when radio sync is lost, plus a fast row check for flat-lined pixels. Bad rows are marked Unknown and skipped, saving CPU time.
+
+7
+00:01:48,000 --> 00:02:05,500
+Once bad scanlines are skipped, we do not need a giant, expensive neural network.
+A lightweight classifier—like a simple Random Forest or Logistic Regression—looks at each clean pixel and its small neighborhood to label Cloud or Clear Sky in seconds on a normal laptop.
+
+8
+00:02:06,000 --> 00:02:23,500
+Now, how do we report cloud cover honestly? Imagine a simple hundred-cell grid: forty cloudy, forty clear, and twenty skipped as unknown.
+Among the eighty observed cells, cloud cover is forty over eighty, or fifty percent. That only describes what we actually saw.
+
+9
+00:02:24,000 --> 00:02:41,500
+What about the twenty missing cells? If all twenty were clear, total cloud cover would be forty percent.
+If all twenty were cloudy, it would be sixty percent. Reporting this forty-to-sixty percent range is honest—it shows both our answer and what remains unknown.
+
+10
+00:02:42,000 --> 00:02:59,500
+To test this without hand-labeling thousands of broken images, we take clean passes and inject realistic radio dropouts.
+We compare Blind ML, Confidence Filtering, and our Pre-Inference Gate. If our gate gets lower error and skips wasted compute, our simple idea works.

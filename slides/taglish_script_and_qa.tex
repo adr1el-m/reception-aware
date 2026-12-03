@@ -1,0 +1,216 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=0.72in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{parskip}
+
+\definecolor{Navy}{HTML}{0B132B}
+\definecolor{CyanAccent}{HTML}{0284C7}
+\definecolor{SlateBg}{HTML}{F8FAFC}
+\definecolor{ExplainBg}{HTML}{EFF6FF}
+\definecolor{PaperBg}{HTML}{FFFBEB}
+\definecolor{AmberDark}{HTML}{B45309}
+
+\newtcolorbox{scriptbox}[1]{
+  colback=SlateBg,
+  colframe=CyanAccent,
+  fonttitle=\bfseries\small,
+  title={#1},
+  boxrule=0.8pt,
+  arc=4pt,
+  left=8pt,right=8pt,top=5pt,bottom=5pt
+}
+
+\newtcolorbox{qabox}[1]{
+  colback=white,
+  colframe=Navy,
+  fonttitle=\bfseries\small,
+  title={#1},
+  boxrule=0.7pt,
+  arc=4pt,
+  left=8pt,right=8pt,top=5pt,bottom=5pt
+}
+
+\newtcolorbox{paperbox}[1]{
+  colback=PaperBg,
+  colframe=AmberDark,
+  fonttitle=\bfseries\small,
+  title={#1},
+  boxrule=0.7pt,
+  arc=4pt,
+  left=8pt,right=8pt,top=5pt,bottom=5pt
+}
+
+\newcommand{\explain}[1]{%
+  \vspace{4pt}\par\noindent\textbf{\color{Navy}Further Explanation (if Ma'am asks):} {\small\color{darkgray}#1}%
+}
+
+\begin{document}
+
+{\Large\bfseries\color{Navy} CS Thesis Proposal --- Taglish Script, Explanations \& Motivating Papers}\\[4pt]
+{\normalsize\color{CyanAccent}\bfseries Pre-Inference Abstention: Reception-Aware Selective Cloud Detection in Meteor LRPT Satellite Imagery}\\[2pt]
+{\small\color{gray} Group 6 \quad $\cdot$ \quad 16 Slides + 3-Minute Demo Video (Slide 17) \quad $\cdot$ \quad Live Archive: \texttt{https://orbit.adrielmagalona.com/}}
+
+\vspace{6pt}
+\hrule
+\vspace{8pt}
+
+\section*{\color{Navy} Part 1: Slide-by-Slide Taglish Script \& Further Explanations}
+
+\begin{scriptbox}{Slide 1 --- Title Slide}
+``Hi Ma'am, good day po! Kami po ang \textbf{Group 6}, at gusto po naming i-propose yung thesis na \textbf{Pre-Inference Abstention: Reception-Aware Selective Cloud Detection in Meteor LRPT Satellite Imagery}. Gusto po namin itong gawin kasi currently sumasali po kami sa isang satellite reception contest ng isang Japanese organization, kung saan yung project namin ay cloud separation sa magkabilang side ng Sierra Madre. Habang nagre-receive po kami ng sarili naming satellite images para doon, napansin namin na laging may sira o missing lines kapag humihina yung signal---at yun po mismo yung nagdala sa amin sa research problem natin dito sa Slide 2.''
+\explain{Ang Sierra Madre contest project namin ay nagbigay ng totoong hardware data at totoong problema: hindi laging malinis ang satellite reception. Kaya sa CS thesis na ito, ginawa naming general solution yung pag-skip ng sira o missing lines bago pa mag-predict yung cloud detector (``Pre-Inference Abstention'').}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 2 --- Research Questions \& What's Missing Today}
+``Ito po yung simple research questions at gaps namin. Main question: \textbf{Kaya ba nating gamitin yung radio-decoder clues at simple row checks para i-skip yung sira na satellite lines bago mag-run yung cloud detector, para mas konti yung mali at mas mabilis matapos?} Tapos tatlong gaps po yung nakita namin: una, akala ng normal cloud detectors clean lahat ng pixels; pangalawa, pag confidence lang after mag-predict, nasasayang na yung CPU at naloloko pa rin ng dark gaps; at pangatlo, hindi ginagamit ng existing ML models yung free error clues na galing mismo sa radio decoder.''
+\explain{Bakit mahalaga itong 3 gaps? Kasi karamihan ng cloud-detection papers ay galing sa malalaking space agencies na may malinis na images. Sa low-cost ground stations tulad ng sa amin, natural na may signal dropouts, kaya kailangan ng software na aware sa kalidad ng radio reception.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 3 --- Related Literature Comparison (2022--2023, Within Last 5 Years)}
+``Ito po yung comparison table ng apat na recent papers (2022--2023) na nag-motivate sa research namin.
+Una, sina \textbf{Franc et al. (2023)} sa JMLR yung nagbigay ng modern theory para sa bounded-coverage reject option, pero post-inference pa rin siya at walang decoder signals.
+Pangalawa, sina \textbf{Feng et al. (2023)} sa ICLR 2023 ang nagpatunay na hindi kailangan ng mabigat na extra neural abstention head---sapat na yung mas simpleng classifier scores. Pero nag-rurun pa rin siya sa lahat ng pixels.
+Pangatlo, ang \textbf{CloudSEN12 ni Aybar et al. (2022)} sa Scientific Data ay nakafocus sa malinis na Sentinel-2 data, walang Meteor LRPT radio dropouts.
+At pang-apat, ang \textbf{$\Phi$-Sat-1 mission ni Giuffrida et al. (2022)} sa IEEE TGRS ay nagpakita ng compute-efficient satellite cloud detection sa CubeSat, pero malinis ang onboard capture nila---hindi nila hinahandle yung ground-station RF dropout gating. Doon po pumapasok yung gap ng Group 6.''
+\explain{\textbf{Franc et al. (2023):} Modern bounded-coverage / Risk--Coverage theory. \textbf{Feng et al. (2023):} Nagpapatunay na mas maganda ang simple selection kaysa complex extra neural heads. \textbf{Aybar et al. (2022):} Benchmark na nagpapakitang malinis na agency imagery ang focus ng existing datasets. \textbf{Giuffrida et al. (2022):} Nagpapatunay na mahalaga ang lightweight, compute-aware satellite cloud detection.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 4 --- Our Ground Station Hardware \& Key Terms (LRPT + SatDump)}
+``Ito po yung actual ground station namin---may V-dipole antenna sa bubong at junction box na may Raspberry Pi at RTL-SDR dongle sa loob. Para malinaw po: yung \textbf{LRPT} (\emph{Low-Rate Picture Transmission}) ay yung digital radio signal na pinapadala ng Meteor weather satellites para makakuha ng live Earth photos. Yung \textbf{SatDump} naman ay yung free, open-source software na nagde-decode ng radio recording para maging image at reception logs. Pwede niyo pong makita yung live captures namin sa \texttt{https://orbit.adrielmagalona.com/}.''
+\explain{Hindi po namin hinuhulaan yung signal errors---yung SatDump ay nagla-log kung saang parte ng broadcast nawalan ng sync o nagka-packet error. Ito yung hardware/decoder clues na gagamitin namin sa thesis.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 5 --- Real-World Observation (Example Pass)}
+``Ito po yung totoong image na nakuha ng station namin noong November 21. Kita natin yung white clouds at dark ocean sa Pilipinas, pero may mga black horizontal stripes kung saan naputol yung radio signal. Motivating example lang po ito, wala pa po kaming claimed measurements dito.''
+\explain{Notice na may diagonal white cloud band sa itaas, dark ocean sa gitna, at mga horizontal black lines. Ipinapakita nito na sa totoong buhay, sabay na lumalabas ang clouds, dark ocean, at signal dropouts sa iisang image.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 6 --- Why Missing Data Happens \& Why It Matters}
+``Nangyayari po yan kasi row-by-row o \textbf{scanline-by-scanline} dino-decode yung satellite image. Pag humina yung signal, may rows na nawawala. Ang problema, parehong madilim tignan yung dark ocean at yung missing black stripe---kaya pwedeng mapagkamalang clear sky yung sira na part, na nakakasira sa cloud count at nakakasayang ng CPU.''
+\explain{Importante ring tandaan: hindi lahat ng dark area ay missing data (kasi dark din ang ocean), at hindi lahat ng manipis na linya ay reception gap. Kaya hindi pwedeng simple brightness cutoff lang---kailangan ng decoder clues plus image check.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 7 --- Why Post-Inference Confidence Alone Isn't Enough}
+``Baka itanong niyo po, `Bakit hindi na lang confidence score ng ML model?' Kasi pag confidence score lang \emph{after} mag-predict, tapos na mag-compute yung model sa lahat ng pixels so zero compute ang na-save. Plus, pwedeng maging 95\% confident yung model kahit mali kung mukhang dark ocean yung broken line.''
+\explain{Sa machine learning, ang tawag dito ay ``confident misprediction'' sa out-of-distribution o corrupted input. Hindi alam ng model na sira yung radio packet dahil kulay itim lang ang nakikita niya.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 8 --- Our CS Idea: Gate Before You Predict}
+``Kaya ito po yung simple CS idea namin: \textbf{Gate Before You Predict}. Parang guard sa pinto bago pumasok sa cloud model. Yung malinis na scanline lang ang papasok sa classifier. Yung sira na scanline, i-mamark agad na \textbf{Unknown} at i-skip, kaya hindi na nag-aaksaya ng CPU.''
+\explain{Ito yung main Computer Science novelty namin: pinag-dugtong namin yung low-level radio/decoder layer at yung ML prediction layer. Instead na mag-filter pagkatapos mag-predict, nagfi-filter tayo \emph{bago} mag-predict.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 9 --- Inside the Gate: Two Cheap Clues}
+``Dalawang mabilis at murang clues lang ang gamit ng gate: una, \textbf{decoder flags} mula sa SatDump pag nawalan ng sync; pangalawa, \textbf{fast row check} para sa flat-lined o glitched rows. Pag na-flag, automatic skip na kaya bawas agad yung CPU time.''
+\explain{Ang complexity ng row check na ito ay $O(N)$ lang (isang mabilis na scan sa row variance/values), halos walang dagdag na compute kumpara sa pag-run ng ML model sa milyon-milyong pixels.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 10 --- Lightweight Cloud Classifier (No GPU Needed)}
+``Dahil na-skip na yung sira na rows, hindi na natin kailangan ng mabigat na GPU o malaking neural network. Isang lightweight classifier lang tulad ng \textbf{Random Forest o Logistic Regression} gamit ang pixel at 3$\times$3 neighbors niya, tumatakbo na in seconds sa normal na laptop.''
+\explain{Sinadya naming gawing lightweight yung classifier para ma-isolate kung nakakatulong ba talaga yung Pre-Inference Gate, at para kayang-kaya naming i-run at i-reproduce ang experiments sa laptop CPU lang.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 11 --- Honest Output: Observed Cover \& Missing-Data Bounds}
+``Sa output, imbes na isang number na pwedeng mali, dalawa yung irereport natin. Sa 100-cell example na may 40 cloudy, 40 clear, at 20 unknown: yung \textbf{observed cloud cover} ay 40/80 = 50\%. Tapos yung \textbf{missing-data bounds} ay 40\% to 60\%---minimum kung clear lahat ng missing, maximum kung cloudy lahat.''
+\explain{Hindi po ito statistical confidence interval; ito ay exact deterministic bounds base sa dami ng na-skip na pixels. Malinaw sa user kung gaano karami ang nakita at gaano kalaki ang uncertainty dahil sa nawalang signal.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 12 --- Data Sources \& Leakage Prevention}
+``Sa data, hindi lang isang station ang gagamitin namin: kukunin namin yung data mula sa sarili naming Group 6 station \textbf{at sa 4 pang ibang partner stations mula sa WNI W$\times$Bunka archive}. Consistent decoded channels at SatDump metadata yung gagamitin namin, at \textbf{by pass o by date} yung Train/Val/Test split para walang data leakage.''
+\explain{Kung random pixels lang ang i-split, pwedeng mapunta sa Train at Test ang magkatabing pixels ng iisang bagyo, na magpapataas ng fake accuracy. Kaya buong satellite passes ang pinaghihiwalay namin.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 13 --- Evaluation Strategy: Controlled Fault Injection}
+``Para ma-test nang tama kahit hindi nakikita yung nasa likod ng totoong gap, kukuha kami ng \emph{clean} labeled passes at mag-i-inject kami ng realistic dropouts (10\%, 20\%, 30\%). Dahil alam natin yung totoong sky bago masira, may exact ground truth tayo. Tapos ipapakita rin namin yung demo sa totoong damaged passes.''
+\explain{Ito yung standard CS benchmarking trick: controlled fault injection. Nakakakuha tayo ng exact accuracy numbers sa synthetic dropouts nang hindi kailangang hulaan ng tao kung ano yung nasa likod ng totoong black stripe.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 14 --- Baselines for Comparison}
+``Tatlong pipelines yung icocompare namin sa parehong test passes: (1) \textbf{Blind ML} na hinuhulaan lahat, (2) \textbf{Confidence-Only} na nagfi-filter after mag-predict, at (3) yung \textbf{Pre-Inference Gate} namin.''
+\explain{Pinapakita nito na fair yung comparison: pare-pareho silang gumagamit ng iisang lightweight classifier; ang nagbabago lang ay kung paano at kailan sila nag-a-abstain.}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 15 --- Success Metrics}
+``Successful yung idea kapag sa \textbf{Risk--Coverage curve}, mas mababa yung error ng method namin sa parehong accepted coverage---hindi pwedeng i-reject lang lahat---habang mas mabilis yung CPU runtime dahil na-skip yung sira na lines.''
+\explain{Kung ni-reject mo yung 99\% ng image para maging 0\% error, useless yun. Kaya dapat ikumpara yung error sa \emph{parehong} dami ng accepted pixels (coverage).}
+\end{scriptbox}
+
+\begin{scriptbox}{Slide 16 --- Summary (+ Slide 17 Video Demo)}
+``In summary po, gusto naming gawin ito sa Group 6 kasi real problem siya sa active station namin, may data kami from 5 stations, at simple pero solid yung CS idea: \textbf{Skip broken data. Keep models simple. Report honest bounds.} Nandito rin po yung link ng live archive namin (\texttt{https://orbit.adrielmagalona.com/}). May 3-minute animated explainer video rin po kami sa next slide. Thank you po!''
+\explain{Kung kulang sa oras sa presentation, pwede niyong i-play lang yung 3-minute video sa Slide 16 o i-summarize na lahat ng diagrams doon ay nagpapakita ng buong flow mula antenna hanggang evaluation.}
+\end{scriptbox}
+
+\newpage
+\section*{\color{Navy} Part 2: Taglish Q\&A Cheat Sheet (11 Likely Panel Questions)}
+
+\begin{qabox}{Q1: ``Saan ito pwedeng i-apply?''}
+``Direkta po itong magagamit sa mga \textbf{low-cost weather ground stations} (tulad ng sa schools, LGUs, o disaster-monitoring units) at \textbf{edge/CubeSat processing} kung saan limitado yung CPU at madalas may signal dropouts---para makapag-report pa rin sila ng honest cloud-cover bounds. Pero in general sa Computer Science, pwede rin po yung same \textbf{Gate Before You Predict} idea sa kahit anong noisy sensor system---tulad ng \textbf{CCTV, dashcams, medical wearables, o IoT flood sensors}---para i-skip muna yung corrupted data gamit ang hardware flags bago pa mag-run yung ML model.''
+\end{qabox}
+
+\begin{qabox}{Q2: ``Kung may contest project na kayo sa Sierra Madre, hindi ba duplicate lang 'to?''}
+``Hindi po Ma'am. Sa contest, yung goal namin ay i-compare yung clouds sa magkabilang side ng Sierra Madre. Dito sa CS thesis, \textbf{general software method} yung ginagawa namin---kahit saang satellite pass, paano natin tuturuan yung cloud detector na mag-skip ng sira na radio lines bago mag-predict. So yung contest ay naging real-world motivation at data source lang namin.''
+\end{qabox}
+
+\begin{qabox}{Q3: ``Bakit kailangan pang i-skip? Hindi ba pwedeng i-delete or i-inpaint na lang yung black lines?''}
+``Kung i-iinpaint o i-fifill in natin yung missing lines, parang gumagawa tayo ng fake clouds o fake clear sky na hindi naman totoong na-observe ng satellite. Mas scientific po na markahan siya as \textbf{Unknown} at mag-report ng honest min--max bounds (\texttt{[min\%, max\%]}), imbes na mag-imbento ng data.''
+\end{qabox}
+
+\begin{qabox}{Q4: ``Paano kung yung manipis na black line ay hindi pala dropout, kundi shadow or real feature?''}
+``Tama po, kaya hindi lang kami umaasa sa kulay o sa iisang thin line. Gumagamit po kami ng \textbf{decoder flags} mula sa SatDump (kung totoong nawalan ng radio sync o may packet error) plus \textbf{row-level anomaly check} (tulad ng flat-lined/zero-variance rows). Hindi po lahat ng dark pixel ay missing data, kasi dark din ang ocean.''
+\end{qabox}
+
+\begin{qabox}{Q5: ``Saan manggagaling yung ground-truth labels niyo para sa training at testing?''}
+``Sa \textbf{clean passes} po, gagamit kami ng consistent decoded scientific channels (hindi yung website screenshots na may map overlays) at \textbf{human-reviewed labels} (Cloud, Clear, Missing, Ambiguous). Tapos i-ssplit po namin \textbf{strictly by pass/date} para walang data leakage.''
+\end{qabox}
+
+\begin{qabox}{Q6: ``Paano niyo malalaman kung tama yung prediction sa sira na pixels kung hindi kita yung nasa likod ng gap?''}
+``Hinati po namin sa dalawa yung evaluation: (1) \textbf{Controlled fault injection} sa clean passes---alam namin yung totoong sky bago namin sirain programmatically, kaya may exact ground truth; at (2) \textbf{Real damaged passes} kung saan bounded output (\texttt{[min\%, max\%]}) at CPU runtime ang ipapakita namin nang walang invented accuracy.''
+\end{qabox}
+
+\begin{qabox}{Q7: ``Bakit Random Forest o Logistic Regression lang? Bakit hindi U-Net o deep learning?''}
+``Hindi po kasi `mas malaking neural network' yung thesis namin, kundi \textbf{pre-inference abstention}. Sa lightweight model, tumatakbo siya in seconds sa laptop CPU at malinaw naming ma-i-isolate kung nakakatulong talaga yung decoder-aware gate kumpara sa Blind ML at Confidence-Only filtering.''
+\end{qabox}
+
+\begin{qabox}{Q8: ``Paano kung i-reject lang ng gate niyo yung 90\% ng image para bumaba yung error? Madaya yun diba?''}
+``Opo Ma'am, kaya \textbf{Risk--Coverage / bounded-coverage evaluation} yung gagamitin namin (gaya ng kina Franc et al., 2023 at Feng et al., 2023). Ico-compare namin yung error ng tatlong methods sa \textbf{parehong accepted coverage}---halimbawa, parehong 80\% coverage, sino ang may pinakamababang error?''
+\end{qabox}
+
+\begin{qabox}{Q9: ``Sapat ba yung data niyo? Baka konti lang yung captures ng station niyo.''}
+``Sapat po, kasi bukod sa sarili naming Group 6 station (live sa \texttt{https://orbit.adrielmagalona.com/}), gagamitin din namin yung captures mula sa \textbf{4 pang ibang ground stations} sa WNI W$\times$Bunka archive.''
+\end{qabox}
+
+\begin{qabox}{Q10: ``Ano nga ulit yung LRPT at SatDump, at ano yung main CS contribution niyo?''}
+``Yung \textbf{LRPT} (\emph{Low-Rate Picture Transmission}) ay yung digital radio signal ng Meteor satellites, at yung \textbf{SatDump} ay yung open-source decoder software. Ang main CS contribution namin ay (1) \textbf{Cross-layer selective prediction} (decoder flags + ML) at (2) \textbf{Compute-skipping} bago mag-inference.''
+\end{qabox}
+
+\begin{qabox}{Q11: ``Anong software/tools ang kailangan niyo? Kaya ba ng hardware niyo?''}
+``Kaya po---Python (\texttt{scikit-learn}, \texttt{numpy}, \texttt{pillow}) at \textbf{SatDump} logs lang ang gagamitin namin. Walang heavy GPU training na kailangan, kaya kayang-kaya i-run sa normal na laptop.''
+\end{qabox}
+
+\section*{\color{Navy} Part 3: Recent Motivating Papers (2022--2023, Within 5 Years)}
+
+\begin{paperbox}{1. Franc, Pr\r{u}\v{s}a, \& Vor\'a\v{c}ek (2023) --- Modern Reject-Option Theory (JMLR)}
+\textbf{Citation:} Franc, V., Pr\r{u}\v{s}a, D., \& Vor\'a\v{c}ek, V. (2023). \emph{``Optimal Strategies for Reject Option Classifiers.''} Journal of Machine Learning Research (JMLR), 24(11), 1--49.\\
+\textbf{Why it supports our thesis:} Pinag-isa nito ang theoretical frameworks ng reject option kabilang ang \textbf{bounded-coverage evaluation}. Pero naka-base lang ito sa post-inference uncertainty scores at assumes clean features---walang pre-inference skip gamit ang decoder flags.
+\end{paperbox}
+
+\begin{paperbox}{2. Feng et al. (2023) --- Towards Better Selective Classification (ICLR)}
+\textbf{Citation:} Feng, L., Ahmed, M. O., Hajimirsadeghi, H., \& Abdi, A. H. (2023). \emph{``Towards Better Selective Classification.''} International Conference on Learning Representations (ICLR 2023).\\
+\textbf{Why it supports our thesis:} Pinatunayan nito na hindi kailangan ng mabigat na extra neural abstention head---mas effective ang simpleng classifier scores na may zero added architectural cost. Pero post-inference pa rin ito kaya nasasayang ang compute sa corrupted scanlines at pwedeng maloko ng dark gaps.
+\end{paperbox}
+
+\begin{paperbox}{3. Aybar et al. (2022) --- CloudSEN12 Global Cloud Benchmark (Scientific Data)}
+\textbf{Citation:} Aybar, C., Ysuhuaylas, L., Loja, J., et al. (2022). \emph{``CloudSEN12, a global dataset for semantic understanding of cloud and cloud shadow in Sentinel-2.''} Scientific Data, 9(1), 698. DOI: 10.1038/s41597-022-01878-2.\\
+\textbf{Why it supports our thesis:} Ipinapakita nito na ang malalaking satellite cloud benchmarks (49,400 Sentinel-2/1 patches) ay naka-focus sa malinis na agency-grade data. Wala itong mechanism para sa \textbf{low-cost Meteor LRPT radio dropouts} o deterministic missing-data bounds.
+\end{paperbox}
+
+\begin{paperbox}{4. Giuffrida et al. (2022) --- $\Phi$-Sat-1 On-Board Cloud Detection (IEEE TGRS)}
+\textbf{Citation:} Giuffrida, G., Fanucci, L., Meoni, G., et al. (2022). \emph{``The $\Phi$-Sat-1 Mission: The First On-Board Deep Neural Network Demonstrator for Satellite Earth Observation.''} IEEE Transactions on Geoscience and Remote Sensing, 60, 1--14. DOI: 10.1109/TGRS.2021.3125567.\\
+\textbf{Why it supports our thesis:} Nagpapatunay na mahalaga ang \textbf{compute-aware, lightweight satellite cloud detection} (CloudScout sa CubeSat). Habang onboard clean capture ang focus ng $\Phi$-Sat-1, tinutugunan naman ng Group 6 ang \textbf{ground-station RF dropout problem} gamit ang Pre-Inference Gate.
+\end{paperbox}
+
+\end{document}

@@ -1,0 +1,573 @@
+\documentclass[aspectratio=169,12pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,patterns}
+
+% Dark-navy academic palette matching the Manim video
+\definecolor{BgNavy}{HTML}{0B132B}
+\definecolor{PanelBg}{HTML}{14213D}
+\definecolor{PanelLight}{HTML}{1B2B4B}
+\definecolor{PanelBorder}{HTML}{334155}
+\definecolor{TextWhite}{HTML}{F8FAFC}
+\definecolor{TextMuted}{HTML}{94A3B8}
+\definecolor{AccentCyan}{HTML}{38BDF8}
+\definecolor{CloudCyan}{HTML}{67E8F9}
+\definecolor{ClearGreen}{HTML}{3B826E}
+\definecolor{UnknownAmber}{HTML}{F59E0B}
+\definecolor{ErrorCoral}{HTML}{FB7185}
+
+\setbeamercolor{background canvas}{bg=BgNavy}
+\setbeamercolor{normal text}{fg=TextWhite}
+\setbeamercolor{frametitle}{fg=TextWhite}
+\setbeamercolor{itemize item}{fg=AccentCyan}
+\setbeamercolor{itemize subitem}{fg=CloudCyan}
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamertemplate{headline}{%
+  {\color{AccentCyan}\rule{\paperwidth}{2.5pt}}%
+}
+\setbeamertemplate{footline}{%
+  \hspace{18pt}\textcolor{TextMuted}{\scriptsize Group 6 $\cdot$ Pre-Inference Abstention $\cdot$ CS Thesis Proposal}%
+  \hfill%
+  \textcolor{AccentCyan}{\scriptsize\bfseries \insertframenumber{} / \inserttotalframenumber}%
+  \hspace{18pt}\vspace{8pt}%
+}
+\setbeamertemplate{frametitle}{%
+  \vspace{10pt}%
+  {\Large\bfseries\color{TextWhite}\insertframetitle}\par%
+  \vspace{3pt}%
+  {\color{PanelBorder}\rule{\textwidth}{0.7pt}}%
+}
+
+\newcommand{\card}[3][PanelBorder]{%
+  \begin{tikzpicture}
+    \node[draw=#1,fill=PanelBg,rounded corners=6pt,line width=0.9pt,inner sep=8pt,text width=#2,align=left] {#3};
+  \end{tikzpicture}%
+}
+
+\newcommand{\pill}[2][AccentCyan]{%
+  \tikz[baseline=(X.base)] \node[draw=#1,fill=PanelBg,rounded corners=4pt,inner xsep=7pt,inner ysep=3pt,font=\scriptsize\bfseries,text=#1] (X) {#2};%
+}
+
+\begin{document}
+
+% ===========================================================================
+% Slide 1: Title
+% ===========================================================================
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[AccentCyan] (current page.north west) rectangle ([yshift=-3pt]current page.north east);
+  \end{tikzpicture}
+  \vspace{0.4cm}
+  \begin{center}
+    \pill[AccentCyan]{UNDERGRADUATE COMPUTER SCIENCE THESIS PROPOSAL}\\[0.45cm]
+    {\huge\bfseries Pre-Inference Abstention}\\[0.18cm]
+    {\Large\color{CloudCyan} Reception-Aware Selective Cloud Detection\\in Meteor LRPT Satellite Imagery}\\[0.55cm]
+    \card[AccentCyan]{0.82\textwidth}{%
+      \centering\small
+      \textbf{Grounded in our active satellite-reception project:}\\[3pt]
+      {\color{TextMuted}Skip broken radio scanlines \emph{before} inference $\cdot$ Keep models lightweight $\cdot$ Report honest bounds.}
+    }\\[0.55cm]
+    {\small\color{TextMuted} \textbf{\color{TextWhite}Group 6} \quad $\cdot$ \quad Polytechnic University of the Philippines \quad $\cdot$ \quad December 2026}
+  \end{center}
+\end{frame}
+
+% ===========================================================================
+% Slide 2: Research Questions & Research Gaps (Plain & Easy to Grasp)
+% ===========================================================================
+\begin{frame}{Research Questions \& What's Missing Today}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \card[AccentCyan]{0.94\textwidth}{%
+        \textbf{\color{AccentCyan}Main Question}\\[2pt]
+        {\scriptsize Can we use radio-decoder clues and simple row checks to \textbf{skip broken satellite lines before cloud detection runs}, so our model makes fewer mistakes and finishes faster?}\\[6pt]
+        \textbf{\color{CloudCyan}2 Simple Sub-Questions}\\[2pt]
+        {\scriptsize
+        1. Does skipping broken lines \emph{before} guessing beat just throwing away low-confidence guesses afterward?\\[3pt]
+        2. How much computer time do we save by not running the model on broken rows?}
+      }
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \card[ErrorCoral]{0.94\textwidth}{%
+        \textbf{\color{ErrorCoral}3 Gaps in Existing Methods}\\[5pt]
+        {\footnotesize
+        \textbf{\color{UnknownAmber}Gap 1:} Normal cloud detectors assume every pixel is clean, so black signal gaps can be mistaken for clear sky.\\[6pt]
+        \textbf{\color{UnknownAmber}Gap 2:} Checking model confidence \emph{after} predicting still wastes CPU on broken rows and can still be fooled by dark gaps.\\[6pt]
+        \textbf{\color{UnknownAmber}Gap 3:} Existing ML pipelines ignore free error clues that the radio decoder already gives us.}
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 3: Literature Comparison Matrix (2022-2023, Within Last 5 Years)
+% ===========================================================================
+\begin{frame}{Related Literature Comparison (2022--2023)}
+  \vspace{0.05cm}
+  {\tiny
+  \renewcommand{\arraystretch}{1.22}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{|p{2.6cm}|p{2.2cm}|p{2.5cm}|p{2.3cm}|p{3.0cm}|}
+    \hline
+    \rowcolor{ErrorCoral!75!black}
+    \textbf{\color{TextWhite}Article (2022--2023)} &
+    \textbf{\color{TextWhite}Skips broken rows before predicting?} &
+    \textbf{\color{TextWhite}What method / model does it use?} &
+    \textbf{\color{TextWhite}What data does it use?} &
+    \textbf{\color{TextWhite}What does it leave out? (This is our gap)} \\
+    \hline
+    \rowcolor{PanelBg}
+    \textbf{Franc et al. (2023)}\\{\color{TextMuted}Optimal Strategies for Reject Option Classifiers (JMLR)} &
+    \textbf{\color{ErrorCoral}No.} Thresholds uncertainty \emph{after} scoring. &
+    Bayes reject rules + proper uncertainty scores (bounded coverage). &
+    General statistical \& black-box benchmarks. &
+    \textbf{\color{UnknownAmber}No pre-inference skip}; no decoder signals; assumes clean inputs. \\
+    \hline
+    \rowcolor{PanelLight}
+    \textbf{Feng et al. (2023)}\\{\color{TextMuted}Towards Better Selective Classification (ICLR)} &
+    \textbf{\color{ErrorCoral}No.} Filters \emph{after} full model inference. &
+    Softmax Response + entropy regularizer (no extra reject head). &
+    Clean computer vision benchmarks. &
+    \textbf{\color{UnknownAmber}Runs full compute on bad inputs}; no radio flags; fooled by dark gaps. \\
+    \hline
+    \rowcolor{PanelBg}
+    \textbf{Aybar et al. (2022)}\\{\color{TextMuted}CloudSEN12: Cloud \& Shadow in Sentinel-2 (Sci. Data)} &
+    \textbf{\color{ErrorCoral}No.} Full-scene cloud/shadow segmentation. &
+    Global benchmark + 8 automated cloud algorithms. &
+    49,400 clean Sentinel-2 optical + Sentinel-1 SAR patches. &
+    \textbf{\color{UnknownAmber}No LRPT radio dropout handling}; assumes clean data; no bounds. \\
+    \hline
+    \rowcolor{PanelLight}
+    \textbf{Giuffrida et al. (2022)}\\{\color{TextMuted}The $\Phi$-Sat-1 Mission: CloudScout (IEEE TGRS)} &
+    \textbf{\color{ErrorCoral}No.} Runs on-board CNN on every frame. &
+    Lightweight on-board CNN (CloudScout) on VPU. &
+    On-board CubeSat hyperspectral imagery. &
+    \textbf{\color{UnknownAmber}Clean onboard capture}; no ground-station RF dropout gating before ML. \\
+    \hline
+  \end{tabular}
+  }
+\end{frame}
+
+% ===========================================================================
+% Slide 4: Our Ground Station Hardware + Key Terms (LRPT & SatDump)
+% ===========================================================================
+\begin{frame}{Our Ground Station Hardware \& Key Terms}
+  \begin{columns}[c]
+    \begin{column}{0.23\textwidth}
+      \centering
+      \includegraphics[height=0.52\textheight]{assets/station_antenna.png}\\[3pt]
+      {\scriptsize\color{TextMuted}V-Dipole Antenna on Mast}
+    \end{column}
+    \begin{column}{0.23\textwidth}
+      \centering
+      \includegraphics[height=0.52\textheight]{assets/station_junction_box.png}\\[3pt]
+      {\scriptsize\color{TextMuted}Junction Box: Pi + RTL-SDR}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \card[AccentCyan]{0.94\textwidth}{%
+        \textbf{\color{AccentCyan}What is LRPT?}\\[2pt]
+        {\footnotesize \textbf{Low-Rate Picture Transmission:} Digital radio signal broadcast by Meteor weather satellites to send live Earth images.}
+      }\\[0.2cm]
+      \card[ClearGreen]{0.94\textwidth}{%
+        \textbf{\color{ClearGreen}What is SatDump?}\\[2pt]
+        {\footnotesize Free, open-source \textbf{decoding software} that converts raw radio recordings into weather images and reception logs.}
+      }\\[0.2cm]
+      \pill[CloudCyan]{Live Receptions: https://orbit.adrielmagalona.com/}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 4: Real-World Observation
+% ===========================================================================
+\begin{frame}{Real-World Observation (Motivating Example)}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \centering
+      \pill[TextWhite]{Real Pass $\cdot$ Meteor M2-4}\\[4pt]
+      \includegraphics[height=0.56\textheight]{assets/orbit_mcir_panel.png}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \card[PanelBorder]{0.94\textwidth}{%
+        \textbf{\color{AccentCyan}Meteor M2-4 (LRPT)}\\[2pt]
+        {\footnotesize Nov 21, 2026 $\cdot$ 03:00 AM PHT $\cdot$ $66.9^\circ$ peak}\\[3pt]
+        {\scriptsize\color{TextMuted}Partial IR composite over the Philippines and nearby regions. Orbital estimate; landmark alignment unvalidated.}
+      }
+      \vspace{0.1cm}
+      \begin{itemize}\footnotesize
+        \item \textbf{\color{CloudCyan}Bright clouds:} Upper-right cloud band.
+        \item \textbf{\color{ClearGreen}Dark ocean:} Valid clear-sky observation.
+        \item \textbf{\color{UnknownAmber}Black horizontal stripes:} Lost radio signal.
+      \end{itemize}
+      \vspace{0.05cm}
+      \pill[UnknownAmber]{Motivating example only --- no measured stats claimed}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 5: Why Missing Data Happens & The Core Problem
+% ===========================================================================
+\begin{frame}{Why Missing Data Happens \& Why It Matters}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}\small
+        \item Satellite imagery is decoded \textbf{row by row (scanlines)}.
+        \item Weak signal or RF interference drops packets $\rightarrow$ \textbf{horizontal gaps}.
+        \item \textbf{\color{ErrorCoral}Problem:} Dark gaps look like dark ocean. Unflagged dropouts bias cloud estimates and waste CPU.
+      \end{itemize}
+      \vspace{0.18cm}
+      {\scriptsize\color{TextMuted}Note: Dark ocean $\neq$ missing data; not every thin horizontal line is a gap.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \pill[UnknownAmber]{Illustration of scanline loss}\\[6pt]
+      \begin{tikzpicture}
+        \foreach \y/\col/\lbl in {
+          3.0/CloudCyan/Row 1: Valid scanline (clouds),
+          2.4/CloudCyan/Row 2: Valid scanline (clouds),
+          1.8/ClearGreen/Row 3: Valid scanline (ocean),
+          1.2/UnknownAmber/Row 4: Signal lost -> missing row,
+          0.6/UnknownAmber/Row 5: Signal lost -> missing row,
+          0.0/ClearGreen/Row 6: Valid scanline (ocean)
+        } {
+          \fill[\col,opacity=0.25] (0,\y) rectangle (5.6,\y+0.46);
+          \draw[\col,thick] (0,\y) rectangle (5.6,\y+0.46);
+          \node[font=\scriptsize\bfseries,color=TextWhite] at (2.8,\y+0.23) {\lbl};
+        }
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 6: Why Confidence Scores Alone Aren't Enough
+% ===========================================================================
+\begin{frame}{Why Post-Inference Confidence Alone Isn't Enough}
+  \vspace{0.25cm}
+  \begin{center}
+    \begin{tikzpicture}[
+      node distance=0.8cm,
+      box/.style={draw=PanelBorder,fill=PanelBg,rounded corners=6pt,line width=1pt,minimum width=3.4cm,minimum height=1.35cm,align=center,font=\small},
+      arr/.style={-{Stealth[length=6pt]},thick,color=ErrorCoral}
+    ]
+      \node[box,draw=UnknownAmber] (in) {\textbf{Broken Scanline}\\{\scriptsize\color{TextMuted}Pixels = 0 (looks dark)}};
+      \node[box,right=of in] (ml) {\textbf{Standard ML Model}\\{\scriptsize\color{TextMuted}Runs on EVERY pixel}};
+      \node[box,draw=ErrorCoral,right=of ml] (out) {\textbf{``Clear'' (95\% sure!)}\\{\scriptsize\color{ErrorCoral}Confident AND wrong}};
+      \draw[arr] (in) -- (ml);
+      \draw[arr] (ml) -- (out);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.45cm}
+  \begin{itemize}
+    \item \textbf{Zero compute saved:} Post-inference filtering still runs the model on every broken pixel.
+    \item \textbf{Silent failure:} Corrupted dark rows can look like valid ocean, yielding high-confidence errors.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+% Slide 7: Our CS Idea: Gate Before You Predict
+% ===========================================================================
+\begin{frame}{Our CS Idea: Gate Before You Predict}
+  \vspace{0.15cm}
+  \begin{center}
+    \begin{tikzpicture}[
+      node distance=0.9cm,
+      box/.style={draw=PanelBorder,fill=PanelBg,rounded corners=6pt,line width=1.1pt,minimum width=3.0cm,minimum height=1.1cm,align=center,font=\small},
+      arr/.style={-{Stealth[length=7pt]},very thick}
+    ]
+      \node[box,draw=ClearGreen] (c) {\textbf{Clean Scanline}\\{\scriptsize\color{TextMuted}Valid radio data}};
+      \node[box,draw=UnknownAmber,below=0.85cm of c] (b) {\textbf{Broken Scanline}\\{\scriptsize\color{TextMuted}Lost radio sync}};
+      \node[box,draw=AccentCyan,minimum width=3.1cm,minimum height=2.9cm,right=1.1cm of c,yshift=-0.98cm] (gate) {\textbf{\color{AccentCyan}Pre-Inference}\\\textbf{\color{AccentCyan}Gate}\\[4pt]{\scriptsize\color{TextMuted}Fast $O(N)$ check}};
+      \node[box,draw=CloudCyan,right=1.1cm of gate,yshift=0.95cm] (ml) {\textbf{Cloud Classifier}\\{\scriptsize\color{TextMuted}Clean rows only}};
+      \node[box,draw=UnknownAmber,right=1.1cm of gate,yshift=-0.95cm] (skip) {\textbf{Unknown (Skipped)}\\{\scriptsize\color{UnknownAmber}0 ML compute}};
+      \draw[arr,color=ClearGreen] (c.east) -- (gate.west |- c.east);
+      \draw[arr,color=UnknownAmber] (b.east) -- (gate.west |- b.east);
+      \draw[arr,color=ClearGreen] (gate.east |- ml.west) -- (ml.west);
+      \draw[arr,color=UnknownAmber] (gate.east |- skip.west) -- (skip.west);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.25cm}
+  \begin{center}
+    \pill[AccentCyan]{Simple Idea: Check the radio clues first, then run the cloud model}
+  \end{center}
+\end{frame}
+
+% ===========================================================================
+% Slide 8: Inside the Gate
+% ===========================================================================
+\begin{frame}{Inside the Pre-Inference Gate: Two Cheap Clues}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \card[AccentCyan]{0.92\textwidth}{%
+        \textbf{\color{AccentCyan}Clue 1: Decoder Telemetry Flags}\\[4pt]
+        {\small SatDump sync-loss and packet-error flags per scanline.}
+      }\\[0.28cm]
+      \card[UnknownAmber]{0.92\textwidth}{%
+        \textbf{\color{UnknownAmber}Clue 2: Fast Row Anomaly Check}\\[4pt]
+        {\small $O(N)$ check for flat-lined (zero-variance) or glitched rows.}
+      }
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \card[PanelBorder]{0.92\textwidth}{%
+        \textbf{Decision Rule:}\\[4pt]
+        {\small If either clue confirms corruption $\rightarrow$ mark row \textbf{\color{UnknownAmber}Unknown} and \textbf{skip inference}.}
+      }\\[0.35cm]
+      {\small\bfseries Illustrative CPU Compute Comparison:}\\[6pt]
+      \begin{tikzpicture}
+        \fill[ErrorCoral,opacity=0.7] (0,0.65) rectangle (5.4,1.1);
+        \node[font=\scriptsize\bfseries,color=TextWhite] at (2.7,0.875) {Blind ML (100\% of pixels)};
+        \fill[ClearGreen,opacity=0.85] (0,0.0) rectangle (3.7,0.45);
+        \node[font=\scriptsize\bfseries,color=TextWhite] at (1.85,0.225) {With Gate (skips bad rows)};
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 9: Lightweight Cloud Classifier
+% ===========================================================================
+\begin{frame}{Lightweight Cloud Classifier (No GPU Needed)}
+  \vspace{0.2cm}
+  \begin{center}
+    \begin{tikzpicture}[
+      box/.style={draw=AccentCyan,fill=PanelBg,rounded corners=6pt,line width=1pt,minimum width=3.5cm,minimum height=1.5cm,align=center,font=\small},
+      arr/.style={-{Stealth[length=6pt]},thick,color=TextMuted}
+    ]
+      \foreach \r in {0,1,2} {
+        \foreach \c in {0,1,2} {
+          \pgfmathsetmacro{\iscloud}{(\r>0 && \c<2) ? 1 : 0}
+          \ifnum\iscloud=1
+            \fill[CloudCyan,opacity=0.8] (\c*0.48,\r*0.48) rectangle ++(0.45,0.45);
+          \else
+            \fill[ClearGreen,opacity=0.8] (\c*0.48,\r*0.48) rectangle ++(0.45,0.45);
+          \fi
+        }
+      }
+      \draw[TextWhite,very thick] (0.48,0.48) rectangle (0.93,0.93);
+      \node[font=\scriptsize,color=TextMuted,align=center] at (0.7,-0.45) {Clean pixel + $3\times 3$\\neighborhood features};
+
+      \node[box] (clf) at (4.6,0.7) {\textbf{Lightweight Model}\\{\scriptsize\color{TextMuted}Random Forest / Logistic Reg.}\\{\scriptsize\color{AccentCyan}\texttt{scikit-learn}}};
+      \node[box,draw=ClearGreen,minimum width=2.8cm] (out) at (9.1,0.7) {\textbf{\color{CloudCyan}Cloud} / \textbf{\color{ClearGreen}Clear}\\{\scriptsize\color{TextMuted}+ confidence score}};
+
+      \draw[arr] (1.6,0.7) -- (clf.west);
+      \draw[arr] (clf.east) -- (out.west);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.35cm}
+  \begin{itemize}\small
+    \item Uses consistent decoded channels (intensity, IR contrast, local texture).
+    \item Trains and runs in \textbf{seconds on a normal laptop CPU}---isolates the value of reception-aware abstention without heavy deep learning.
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+% Slide 10: Honest Output (10x10 Grid + Bounds)
+% ===========================================================================
+\begin{frame}{Honest Output: Observed Cover \& Missing-Data Bounds}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \pill[AccentCyan]{Teaching Example (100 cells)}\\[8pt]
+      \begin{tikzpicture}[scale=0.38]
+        \foreach \r in {0,...,9} {
+          \foreach \c in {0,...,9} {
+            \ifnum\r>5
+              \fill[CloudCyan,opacity=0.88] (\c,\r) rectangle ++(0.92,0.92);
+            \else
+              \ifnum\r>3
+                \fill[UnknownAmber,opacity=0.35] (\c,\r) rectangle ++(0.92,0.92);
+                \draw[UnknownAmber,thick] (\c,\r) -- ++(0.92,0.92);
+              \else
+                \fill[ClearGreen,opacity=0.88] (\c,\r) rectangle ++(0.92,0.92);
+              \fi
+            \fi
+          }
+        }
+      \end{tikzpicture}\\[4pt]
+      {\scriptsize \color{CloudCyan}40 Cloud ($C$) \quad \color{ClearGreen}40 Clear ($S$) \quad \color{UnknownAmber}20 Unknown ($U$)}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \[
+        f_{\mathrm{observed}} = \frac{C}{C + S} = \frac{40}{80} = \mathbf{50\%}
+      \]
+      \[
+        f_{\min} = \frac{C}{N} = \mathbf{40\%}, \qquad f_{\max} = \frac{C + U}{N} = \mathbf{60\%}
+      \]
+      \vspace{0.15cm}
+      \begin{center}
+        \begin{tikzpicture}
+          \draw[PanelBorder,line width=5pt] (0,0) -- (5.0,0);
+          \draw[UnknownAmber,line width=7pt] (2.0,0) -- (3.0,0);
+          \node[font=\scriptsize,color=TextMuted] at (0,-0.35) {0\%};
+          \node[font=\scriptsize\bfseries,color=ClearGreen] at (2.0,-0.35) {40\%};
+          \node[font=\scriptsize\bfseries,color=CloudCyan] at (3.0,-0.35) {60\%};
+          \node[font=\scriptsize,color=TextMuted] at (5.0,-0.35) {100\%};
+        \end{tikzpicture}
+      \end{center}
+      {\scriptsize\color{TextMuted}Deterministic missing-data bounds (not a statistical confidence interval).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 11: Multi-Station Data Sources & Leakage Prevention
+% ===========================================================================
+\begin{frame}{Data Sources \& Leakage Prevention}
+  \begin{columns}[c]
+    \begin{column}{0.51\textwidth}
+      \begin{itemize}\footnotesize
+        \item \textbf{\color{AccentCyan}Multi-Station Data:} Our local Group 6 ground station \textbf{+ 4 other partner stations from the WNI W$\times$Bunka archive}.
+        \item \textbf{Public Archive:} View our station's receptions at \texttt{\color{CloudCyan}orbit.adrielmagalona.com}.
+        \item \textbf{Scientific Inputs:} Decoded image channels + SatDump metadata (not website screenshots).
+        \item \textbf{Anti-Leakage:} Split strictly by \textbf{pass / date}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \centering
+      {\small\bfseries Pass-Level Calendar Split}\\[8pt]
+      \begin{tikzpicture}
+        \foreach \x/\y/\lbl/\spl/\col in {
+          0.0/1.3/Pass A/Train/AccentCyan,
+          1.9/1.3/Pass B/Train/AccentCyan,
+          3.8/1.3/Pass C/Train/AccentCyan,
+          0.0/0.0/Pass D/Val/UnknownAmber,
+          1.9/0.0/Pass E/Test/ClearGreen,
+          3.8/0.0/Pass F/Test/ClearGreen%
+        } {
+          \fill[\col,opacity=0.2] (\x,\y) rectangle ++(1.65,1.0);
+          \draw[\col,thick,rounded corners=3pt] (\x,\y) rectangle ++(1.65,1.0);
+          \node[font=\scriptsize\bfseries,color=TextWhite] at (\x+0.825,\y+0.65) {\lbl};
+          \node[font=\scriptsize,color=\col] at (\x+0.825,\y+0.28) {\spl};
+        }
+      \end{tikzpicture}\\[8pt]
+      \pill[ClearGreen]{Split by pass/date to prevent data leakage}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 12: Controlled Fault Injection
+% ===========================================================================
+\begin{frame}{Evaluation Strategy: Controlled Fault Injection}
+  \vspace{0.15cm}
+  \begin{center}
+    \begin{tikzpicture}[
+      node distance=0.65cm,
+      box/.style={draw=PanelBorder,fill=PanelBg,rounded corners=6pt,line width=1pt,minimum width=3.1cm,minimum height=1.3cm,align=center,font=\small},
+      arr/.style={-{Stealth[length=6pt]},thick,color=AccentCyan}
+    ]
+      \node[box,draw=ClearGreen] (a) {\textbf{Clean Labeled Pass}\\{\scriptsize\color{TextMuted}Exact ground truth}};
+      \node[box,draw=UnknownAmber,right=of a] (b) {\textbf{Inject LRPT Faults}\\{\scriptsize\color{TextMuted}10\%, 20\%, 30\% dropouts}};
+      \node[box,draw=AccentCyan,right=of b] (c) {\textbf{Exact Evaluation}\\{\scriptsize\color{TextMuted}Error + Compute Saved}};
+      \draw[arr] (a) -- (b);
+      \draw[arr] (b) -- (c);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.35cm}
+  \begin{itemize}\small
+    \item \textbf{Why fault injection?} On real broken stripes, nobody can see the true sky behind the gap. Injecting realistic dropouts into clean passes gives \textbf{exact ground truth}.
+    \item \textbf{Real damaged passes} are evaluated separately for runtime and bounded outputs (no invented accuracy).
+  \end{itemize}
+\end{frame}
+
+% ===========================================================================
+% Slide 13: Baselines for Comparison
+% ===========================================================================
+\begin{frame}{Baselines for Comparison}
+  \vspace{0.2cm}
+  {\small All three pipelines are tested on the \textbf{exact same corrupted test passes}:}
+  \vspace{0.35cm}
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \card[ErrorCoral]{0.9\textwidth}{%
+        \textbf{\color{ErrorCoral}1. Blind ML}\\[6pt]
+        {\small Predicts every pixel with no rejection.\\[6pt]
+        \color{TextMuted}Baseline upper bound on compute \& error.}
+      }
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \card[UnknownAmber]{0.9\textwidth}{%
+        \textbf{\color{UnknownAmber}2. Confidence-Only}\\[6pt]
+        {\small Runs ML on all pixels, then abstains on low confidence.\\[6pt]
+        \color{TextMuted}Post-inference only.}
+      }
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \card[AccentCyan]{0.9\textwidth}{%
+        \textbf{\color{AccentCyan}3. Pre-Inference Gate}\\[6pt]
+        {\small Skips bad scanlines \emph{before} ML using decoder + row checks.\\[6pt]
+        \color{AccentCyan}\textbf{Proposed method.}}
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 14: Success Metrics (Risk-Coverage Plot)
+% ===========================================================================
+\begin{frame}{Success Metrics: Reliability + Compute Savings}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \pill[UnknownAmber]{Hypothetical Risk--Coverage Curves}\\[6pt]
+      \begin{tikzpicture}[scale=0.85]
+        \draw[->,thick,color=TextMuted] (0,0) -- (6.2,0) node[below,pos=0.5,font=\scriptsize,color=TextWhite,yshift=-4pt] {Accepted Coverage};
+        \draw[->,thick,color=TextMuted] (0,0) -- (0,4.0) node[left,pos=0.5,font=\scriptsize,color=TextWhite,align=center] {Error};
+        \draw[ErrorCoral,very thick] plot[smooth] coordinates {(0.8,1.1) (2.5,1.8) (4.2,2.7) (5.6,3.5)};
+        \draw[UnknownAmber,very thick] plot[smooth] coordinates {(0.8,0.8) (2.5,1.35) (4.2,2.05) (5.6,2.8)};
+        \draw[AccentCyan,very thick] plot[smooth] coordinates {(0.8,0.5) (2.5,0.85) (4.2,1.3) (5.6,1.9)};
+        \draw[dashed,TextWhite,thick] (4.2,0) -- (4.2,3.6);
+        \fill[UnknownAmber] (4.2,2.05) circle (3pt);
+        \fill[AccentCyan] (4.2,1.3) circle (3pt);
+        \node[font=\tiny,color=ErrorCoral,right] at (5.6,3.5) {Blind};
+        \node[font=\tiny,color=UnknownAmber,right] at (5.6,2.8) {Conf.};
+        \node[font=\tiny\bfseries,color=AccentCyan,right] at (5.6,1.9) {Gate};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \card[AccentCyan]{0.92\textwidth}{%
+        \textbf{\color{AccentCyan}Key Test:}\\
+        {\small Lower error at the \textbf{same accepted coverage} (rejecting everything is not a win).}
+      }\\[0.25cm]
+      \card[ClearGreen]{0.92\textwidth}{%
+        \textbf{\color{ClearGreen}Systems Efficiency:}\\
+        {\small Lower CPU runtime and higher \% of corrupted pixels skipped.}
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% Slide 15: Summary & Live Archive
+% ===========================================================================
+\begin{frame}{Summary \& Live Reception Archive}
+  \begin{columns}[c]
+    \begin{column}{0.4\textwidth}
+      \centering
+      \includegraphics[height=0.63\textheight]{assets/orbit_mcir_panel.png}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      {\large\bfseries\color{AccentCyan}
+      Skip broken data.\\[2pt]
+      Keep models simple.\\[2pt]
+      Report honest bounds.}\\[0.22cm]
+      \begin{itemize}\footnotesize
+        \item Solves a real problem from our active satellite reception project (\textbf{Group 6}).
+        \item Multi-station data: our station + 4 partner stations.
+        \item Live receptions: \texttt{\color{CloudCyan}https://orbit.adrielmagalona.com/}
+      \end{itemize}
+      \vspace{0.15cm}
+      \pill[ClearGreen]{Next Slide (17): 3-Minute Animated Explainer Video}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
